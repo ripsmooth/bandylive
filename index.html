@@ -38,6 +38,7 @@
   <div class="formgrid" style="margin-top:12px">
     <div><label for="manualMatch">Ottelun ID</label><input id="manualMatch" inputmode="numeric" placeholder="esim. 24875"></div>
     <div><label for="manualDate">Pelipäivä</label><input id="manualDate" type="date"></div>
+    <div><label for="manualDayMatchIds">Päivän otteluiden ID:t (valinnainen, pilkuilla erotettuna)</label><input id="manualDayMatchIds" placeholder="esim. 24848,24849,24850"><p style="font-size:12px;margin:5px 0 0">Vaikuttaa Päivän ottelut -grafiikkaan. Jätä tyhjäksi, jos haluat kaikki päivän ottelut.</p></div>
   </div>
   <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap">
     <button id="makeManualLinks" type="button">Muodosta linkit</button>
@@ -68,6 +69,8 @@ function manualUrlFor(key){
   }
   if(key==='dayMatches'){
     if(date)u.searchParams.set('pvm',date);
+    const ids=$('manualDayMatchIds').value.trim().split(/[,;\\s]+/).filter(x=>/^\\d{1,12}$/.test(x));
+    if(ids.length)u.searchParams.set('ottelut',ids.join(','));
     u.searchParams.set('refresh','5');
     return u.href;
   }
