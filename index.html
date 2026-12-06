@@ -28,19 +28,78 @@
 <article class="tile"><div class="tag">ASETUKSET</div><h3>Lower Third -ohjauspaneeli</h3><p>Leveys, korkeus, skaalaus ja otteluasetukset.</p><div class="actions"><a class="button secondary" href="lowerthird-ohjauspaneeli.html">Avaa paneeli</a></div></article>
 </div></section>
 
-<section class="panel"><div class="eyebrow">SUORAT OSOITTEET</div><h2>Grafiikkojen linkit</h2><p>Osoitteet muodostetaan yllä valitusta ottelusta. Kopioi ne OBS:n Browser Source -lähteen URL-kenttään.</p><div class="links" id="linklist"></div></section>
+<section class="panel"><div class="eyebrow">SUORAT OSOITTEET</div><h2>Grafiikkojen linkit</h2>
+<p>Osoitteet muodostetaan yllä valitusta ottelusta. Kopioi ne OBS:n Browser Source -lähteen URL-kenttään.</p>
+<div class="links" id="linklist"></div>
+<div style="margin-top:22px;padding-top:18px;border-top:1px solid #30424e">
+  <div class="eyebrow">VAIHTOEHTOINEN LINKKIEN MUODOSTUS</div>
+  <h3 style="margin:5px 0 7px">Muodosta linkit ilman Upstashia</h3>
+  <p>Syötä ottelun ID ja pelipäivä. Linkit muodostetaan suoraan näistä tiedoista – oletusottelua ei tallenneta eikä Upstash-yhteyttä käytetä.</p>
+  <div class="formgrid" style="margin-top:12px">
+    <div><label for="manualMatch">Ottelun ID</label><input id="manualMatch" inputmode="numeric" placeholder="esim. 24875"></div>
+    <div><label for="manualDate">Pelipäivä</label><input id="manualDate" type="date"></div>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap">
+    <button id="makeManualLinks" type="button">Muodosta linkit</button>
+    <span id="manualStatus" class="status" role="status" style="margin:0"></span>
+  </div>
+  <div class="links" id="manualLinklist" style="margin-top:12px"></div>
+</div>
+</section>
 <div class="hint">Jos oletusottelun tallennus ei onnistu, tarkista Vercelin ympäristömuuttujat <code>UPSTASH_REDIS_REST_URL</code>, <code>UPSTASH_REDIS_REST_TOKEN</code> ja <code>GRAPHICS_CONTROL_PASSWORD</code>. Nykyinen tulostaulugrafiikka on siirretty osoitteeseen <code>/tulostaulu.html</code>, jotta <code>/</code> voi toimia hallintasivuna. Vanhojen OBS-lähteiden osoite kannattaa päivittää tähän uuteen tulostauluosoitteeseen.</div>
 </main>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);const params=new URLSearchParams(location.search);const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Helsinki',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-$('date').value=params.get('pvm')||today;$('tournament').value=params.get('turnaus')||'sjpl_2627';$('match').value=params.get('ottelu')||params.get('match')||'';$('dayMatchIds').value=params.get('ottelut')||'';
+$('date').value=params.get('pvm')||today;$('manualDate').value=today;$('tournament').value=params.get('turnaus')||'sjpl_2627';$('match').value=params.get('ottelu')||params.get('match')||'';$('dayMatchIds').value=params.get('ottelut')||'';
 const graphics={scoreboard:{label:'Tulostaulu',file:'tulostaulu.html'},lowerthird:{label:'Lower Third',file:'lowerthird.html'},dayMatches:{label:'Päivän ottelut',file:'paivanottelut.html'},preview:{label:'Otteluennakko',file:'otteluennakko.html'},stats:{label:'Tilastot',file:'tilastot.html'},lineups:{label:'Kokoonpanot',file:'kokoonpanot.html'},standings:{label:'Runkosarjan sarjataulukko',file:'sarjataulukko.html'},matchStandings:{label:'Ottelun sarjataulukko',file:'sarjataulukko_ottelu.html'},standingsUpper:{label:'Ylempi jatkosarja',file:'sarjataulukko.html'},standingsLower:{label:'Alempi jatkosarja',file:'sarjataulukko.html'}};
 let saved={ottelu:'',pvm:'',turnaus:'sjpl_2627'};
 function values(){return {ottelu:$('match').value.trim(),pvm:$('date').value,turnaus:$('tournament').value.trim()||'sjpl_2627'}}
 function urlFor(key){const g=graphics[key];const v=values();const u=new URL(g.file,location.href);if(key==='matchStandings'){if(v.ottelu)u.searchParams.set('ottelu',v.ottelu);u.searchParams.set('refresh','30');return u.href}if(key==='dayMatches'){if(v.pvm)u.searchParams.set('pvm',v.pvm);if(v.turnaus)u.searchParams.set('turnaus',v.turnaus);const ids=$('dayMatchIds').value.trim().split(/[,;\s]+/).filter(x=>/^\d{1,12}$/.test(x));if(ids.length)u.searchParams.set('ottelut',ids.join(','));u.searchParams.set('refresh','5');return u.href}if(key.startsWith('standings')){u.searchParams.set('turnaus',v.turnaus||'sjpl_2627');u.searchParams.set('sarja','MBL');u.searchParams.set('refresh','30');u.searchParams.set('view',key==='standingsUpper'?'ylempi':key==='standingsLower'?'alempi':'runkosarja');return u.href}if(v.pvm)u.searchParams.set('pvm',v.pvm);if(v.turnaus)u.searchParams.set('turnaus',v.turnaus);if(v.ottelu)u.searchParams.set('ottelu',v.ottelu);if(key==='preview'){if(v.ottelu)u.searchParams.set('ottelu',v.ottelu);if(v.pvm)u.searchParams.set('pvm',v.pvm)}return u.href}
 function renderLinks(){const host=$('linklist');host.innerHTML='';for(const [key,g] of Object.entries(graphics)){const row=document.createElement('div');row.className='linkrow';const info=document.createElement('div');const title=document.createElement('strong');title.textContent=g.label;const href=document.createElement('small');href.textContent=urlFor(key);info.append(title,href);const actions=document.createElement('div');actions.className='actions';const open=document.createElement('a');open.className='button';open.href=urlFor(key);open.target='_blank';open.rel='noopener';open.textContent='Avaa';const copy=document.createElement('button');copy.className='secondary';copy.textContent='Kopioi';copy.addEventListener('click',()=>copyUrl(urlFor(key)));actions.append(open,copy);row.append(info,actions);host.append(row)}for(const a of document.querySelectorAll('[data-graphic]'))a.href=urlFor(a.dataset.graphic)}
 async function copyUrl(url){try{await navigator.clipboard.writeText(url);$('status').textContent='Grafiikan osoite kopioitu.'}catch(e){window.prompt('Kopioi osoite:',url)}}
+function manualUrlFor(key){
+  const id=$('manualMatch').value.trim(),date=$('manualDate').value;
+  const g=graphics[key],u=new URL(g.file,location.href);
+  if(key==='matchStandings'){
+    if(id)u.searchParams.set('ottelu',id);
+    u.searchParams.set('refresh','30');
+    return u.href;
+  }
+  if(key==='dayMatches'){
+    if(date)u.searchParams.set('pvm',date);
+    u.searchParams.set('refresh','5');
+    return u.href;
+  }
+  if(key.startsWith('standings')){
+    u.searchParams.set('sarja','MBL');
+    u.searchParams.set('refresh','30');
+    u.searchParams.set('view',key==='standingsUpper'?'ylempi':key==='standingsLower'?'alempi':'runkosarja');
+    return u.href;
+  }
+  if(date)u.searchParams.set('pvm',date);
+  if(id)u.searchParams.set('ottelu',id);
+  return u.href;
+}
+function renderManualLinks(){
+  const id=$('manualMatch').value.trim(),date=$('manualDate').value,host=$('manualLinklist');
+  if(!/^\\d{1,12}$/.test(id)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)){
+    $('manualStatus').textContent='Anna kelvollinen ottelun ID ja pelipäivä.';
+    host.innerHTML='';return;
+  }
+  $('manualStatus').textContent='Linkit muodostettu. Nämä eivät muuta oletusottelua.';
+  host.innerHTML='';
+  for(const [key,g] of Object.entries(graphics)){
+    const url=manualUrlFor(key),row=document.createElement('div');row.className='linkrow';
+    const info=document.createElement('div'),title=document.createElement('strong'),href=document.createElement('small');
+    title.textContent=g.label;href.textContent=url;info.append(title,href);
+    const actions=document.createElement('div');actions.className='actions';
+    const open=document.createElement('a');open.className='button';open.href=url;open.target='_blank';open.rel='noopener';open.textContent='Avaa';
+    const copy=document.createElement('button');copy.className='secondary';copy.textContent='Kopioi';copy.addEventListener('click',()=>copyUrl(url));
+    actions.append(open,copy);row.append(info,actions);host.append(row);
+  }
+}
+$('makeManualLinks').addEventListener('click',renderManualLinks);
 async function loadDefault(){try{const r=await fetch('/api/default-match',{cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error||'Oletusottelua ei saatu haettua');saved=d;if(!params.has('ottelu')&&!params.has('match')&&d.ottelu)$('match').value=d.ottelu;if(!params.has('pvm')&&d.pvm)$('date').value=d.pvm;if(!params.has('turnaus')&&d.turnaus)$('tournament').value=d.turnaus;$('current').textContent=d.ottelu?'Oletusottelu: '+d.ottelu:'Oletusottelua ei tallennettu';$('status').textContent='Oletusottelun tila haettu.';renderLinks()}catch(e){$('current').textContent='Tallennus ei käytettävissä';$('status').textContent=e.message;renderLinks()}}
 $('save').addEventListener('click',async()=>{const v=values();if(!/^\d{1,12}$/.test(v.ottelu)){$('status').textContent='Anna ensin kelvollinen ottelun ID.';return}const password=$('password').value;if(!password){$('status').textContent='Anna ohjaussalasana.';return}try{const r=await fetch('/api/default-match',{method:'POST',headers:{'Content-Type':'application/json','x-control-password':password},body:JSON.stringify(v),cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error||'Tallennus epäonnistui');saved=d;$('current').textContent='Oletusottelu: '+d.ottelu;$('status').textContent='Oletusottelu tallennettu. Grafiikat ilman omaa otteluparametria käyttävät tätä valintaa.';renderLinks()}catch(e){$('status').textContent=e.message}});
 for(const id of ['match','date','tournament','dayMatchIds'])$(id).addEventListener('input',renderLinks);
