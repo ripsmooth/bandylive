@@ -69,7 +69,7 @@ function manualUrlFor(key){
   }
   if(key==='dayMatches'){
     if(date)u.searchParams.set('pvm',date);
-    const ids=$('manualDayMatchIds').value.trim().split(/[,;\\s]+/).filter(x=>/^\\d{1,12}$/.test(x));
+    const ids=$('manualDayMatchIds').value.trim().split(/[,;\s]+/).filter(x=>/^\d{1,12}$/.test(x));
     if(ids.length)u.searchParams.set('ottelut',ids.join(','));
     u.searchParams.set('refresh','5');
     return u.href;
